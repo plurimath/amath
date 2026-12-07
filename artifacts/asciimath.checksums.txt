@@ -1,9 +1,9 @@
 # Written by scripts/compile.rb. Envelope and binding checksums are Parsanol's
 # own (PN 2); the sha256 lines are of the files' bytes.
-artifact_checksum sha256:a7da9dd3f33d83a0c62ca47ce8c6c5fc08649246444d1b83d6d809f9119c4623
-compiler_version 1.5.1.0
+artifact_checksum sha256:46d38867f98438e7c779ac7facbab349218e8f0f6a355bc159b0ccbb2fb1da21
+compiler_version 1.7.1.1
 source_hash sha256:ac85f55ce3162cd63821d3edc131a28e347a98ea04536feeb3b39cb5dcdbdb9b
-artifacts/asciimath.json sha256:88e24e1169b6155bc04baff95166f1031a107b29629ec1d33e09bae7ac959028
+artifacts/asciimath.json sha256:dc064ff5c77623ae4a216c952272ba6666d21a52a39a6b586564dd6e1e4a7eff
 bindings_ruby_checksum sha256:455f09e69235704c99e3b1475f57ec35fb0dd7d3715818d8862dca0b47d34127 binding_version 1
 artifacts/asciimath.bindings.ruby.json sha256:9b98fb8ae0d2f4f51bc0a2091aff013d32396904d78333035f6b39efc80a6861
 bindings_rs_checksum sha256:5f6474cde628f395c64529443d9a171d5f0f02aa51630168ab24b27d66c4bf2d binding_version 1
