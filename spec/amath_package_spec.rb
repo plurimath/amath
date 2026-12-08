@@ -8,9 +8,8 @@ require "rubygems/package"
 require "rubygems/installer"
 require "tmpdir"
 
-# Packaging regression guard. A clean install of the published 0.2.4 gem
-# already includes the grammar. Build and install here to catch omissions
-# from future packages that parsing directly from the checkout would miss.
+# Build and install the gem to catch artifact omissions that parsing
+# directly from the checkout would miss.
 RSpec.describe Amath do
   let(:root) { File.expand_path("..", __dir__) }
   let(:directory) { File.realpath(Dir.mktmpdir("amath-package")) }
@@ -52,6 +51,15 @@ RSpec.describe Amath do
 
   after { FileUtils.remove_entry(directory) }
 
+  def expected_artifacts
+    suffixes = %w[json checksums.txt bindings.ruby.json bindings.rs.json
+                  bindings.ts.json bindings.python.json]
+    [Amath::DEFAULT_ARTIFACT_PATH, Amath::Pma::ARTIFACT_PATH].flat_map do |path|
+      name = File.basename(path, ".json")
+      suffixes.map { |suffix| "artifacts/#{name}.#{suffix}" }
+    end
+  end
+
   def run_installed_gem
     env = { "GEM_HOME" => directory,
             "GEM_PATH" => ([directory] + Gem.path).join(File::PATH_SEPARATOR) }
@@ -63,6 +71,11 @@ RSpec.describe Amath do
     JSON.parse(output)
   end
 
+  it "packages every default grammar with its bindings and checksums" do
+    package = Gem::Package.new(File.join(directory, "amath.gem"))
+    expect(package.contents).to include(*expected_artifacts)
+  end
+
   it "parses a fraction with the packaged artifact outside the checkout" do
     expect(run_installed_gem.slice(*expected_fraction.keys))
       .to eq(expected_fraction)
@@ -71,6 +84,28 @@ RSpec.describe Amath do
   it "serializes the installed gem's fraction to MathML through Plurimath" do
     expect(run_installed_gem.fetch("mathml"))
       .to include("<mfrac><mn>1</mn><mi>r</mi></mfrac>")
+  end
+
+  context "with the packaged Ruby bindings" do
+    let(:program) do
+      <<~RUBY
+        gem "amath", "#{gemspec.version}"
+        require "amath"
+        require "json"
+        puts JSON.generate(
+          legacy: [Amath.artifact.entries, Amath.bindings.entry_names],
+          pma: [Amath::Pma.artifact.fetch.entries,
+                Amath::Pma.artifact.bindings.entry_names]
+        )
+      RUBY
+    end
+
+    it "loads and pairs both grammars outside the checkout" do
+      expect(run_installed_gem).to eq(
+        "legacy" => [%w[dot comma arabic], %w[dot comma arabic]],
+        "pma" => [["document"], ["document"]],
+      )
+    end
   end
 
   context "with a single variable" do
