@@ -72,4 +72,22 @@ RSpec.describe Amath do
     expect(run_installed_gem.fetch("mathml"))
       .to include("<mfrac><mn>1</mn><mi>r</mi></mfrac>")
   end
+
+  context "with a single variable" do
+    let(:program) do
+      <<~RUBY
+        gem "amath", "#{gemspec.version}"
+        require "amath"
+        require "json"
+        symbol = Amath.parse("x").fetch(:expr).fetch(:sequence).fetch(:symbol)
+        puts JSON.generate(artifact: Amath.artifact_path, symbol: symbol.to_s)
+      RUBY
+    end
+
+    it "uses the installed gem's default artifact outside the checkout" do
+      expect(run_installed_gem).to eq(
+        "artifact" => expected_fraction.fetch("artifact"), "symbol" => "x",
+      )
+    end
+  end
 end
