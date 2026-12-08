@@ -8,6 +8,9 @@ require "rubygems/package"
 require "rubygems/installer"
 require "tmpdir"
 
+# Packaging regression guard. A clean install of the published 0.2.4 gem
+# already includes the grammar. Build and install here to catch omissions
+# from future packages that parsing directly from the checkout would miss.
 RSpec.describe Amath do
   let(:root) { File.expand_path("..", __dir__) }
   let(:directory) { File.realpath(Dir.mktmpdir("amath-package")) }
