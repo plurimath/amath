@@ -72,4 +72,24 @@ RSpec.describe Amath do
     expect(run_installed_gem.fetch("mathml"))
       .to include("<mfrac><mn>1</mn><mi>r</mi></mfrac>")
   end
+
+  context "when parsing a single variable without Plurimath" do
+    let(:program) do
+      <<~RUBY
+        gem "amath", "#{gemspec.version}"
+        require "amath"
+        require "json"
+        variable = Amath.parse("x").fetch(:expr).fetch(:sequence).fetch(:symbol)
+        puts JSON.generate(artifact: Amath.artifact_path, variable: variable.to_s)
+      RUBY
+    end
+
+    it "parses with the packaged grammar outside the checkout" do
+      expect(run_installed_gem).to eq(
+        "artifact" => File.join(directory, "gems", gemspec.full_name,
+                                "artifacts/asciimath.json"),
+        "variable" => "x",
+      )
+    end
+  end
 end
