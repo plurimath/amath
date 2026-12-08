@@ -25,13 +25,17 @@ RSpec.describe Amath do
   let(:program) do
     <<~RUBY
       gem "amath", "#{gemspec.version}"
+      gem "plurimath", "0.12.13"
       require "amath"
       require "json"
+      require "plurimath"
       fraction = Amath.parse("1/r").fetch(:expr).fetch(:frac)
+      formula = Plurimath::Math.parse("1/r", :asciimath)
       puts JSON.generate(
         artifact: Amath.artifact_path,
         numerator: fraction.fetch(:numerator).fetch(:number).to_s,
-        denominator: fraction.fetch(:denominator).fetch(:sequence).fetch(:symbol).to_s
+        denominator: fraction.fetch(:denominator).fetch(:sequence).fetch(:symbol).to_s,
+        mathml: formula.to_mathml.lines.map(&:strip).join
       )
     RUBY
   end
@@ -60,6 +64,12 @@ RSpec.describe Amath do
   end
 
   it "parses a fraction with the packaged artifact outside the checkout" do
-    expect(run_installed_gem).to eq(expected_fraction)
+    expect(run_installed_gem.slice(*expected_fraction.keys))
+      .to eq(expected_fraction)
+  end
+
+  it "serializes the installed gem's fraction to MathML through Plurimath" do
+    expect(run_installed_gem.fetch("mathml"))
+      .to include("<mfrac><mn>1</mn><mi>r</mi></mfrac>")
   end
 end

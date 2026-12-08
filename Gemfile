@@ -16,6 +16,7 @@ gem "rspec", "~> 3.0"
 gem "unitsdb", "2.2.13"
 
 group :development do
+  gem "plurimath", "0.12.13"
   gem "rubocop"
   gem "rubocop-performance"
   gem "rubocop-rake"
