@@ -28,7 +28,7 @@ Gem::Specification.new do |spec|
   end
   spec.require_paths = ["lib"]
 
-  spec.add_dependency "asciiunits", "0.1.9"
+  spec.add_dependency "asciiunits", "~> 0.1.10"
   spec.add_dependency "lutaml", "~> 0.12.0"
   spec.add_dependency "parsanol", "~> 1.7"
 
