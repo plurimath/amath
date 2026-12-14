@@ -140,7 +140,8 @@ module StageCases
     fields = attributes.filter_map do |name, attribute|
       # Symbol derivation belongs to the stage, not to a non-portable LML
       # attribute option. Keep the bound-data producer equal to the live model.
-      symbol_field = klass.include?(Amath::Model::Spelled) && %i[value kind].include?(name)
+      symbol_field = klass.include?(Amath::Model::Spelled) && %i[value
+                                                                 kind].include?(name)
       value = if attribute.derived? || symbol_field
                 (instance ||= klass.new(data)).public_send(name)
               else
@@ -157,7 +158,9 @@ module StageCases
     return model_value(attribute.type, value, path) unless attribute.collection?
     raise "#{path}: a collection holds a #{value.class}" unless value.is_a?(Array)
 
-    { "array" => value.each_with_index.map { |item, i| model_value(attribute.type, item, "#{path}/#{i}") } }
+    { "array" => value.each_with_index.map do |item, i|
+      model_value(attribute.type, item, "#{path}/#{i}")
+    end }
   end
 
   def model_value(type, value, path)
@@ -188,11 +191,17 @@ module StageCases
 
   # [tagged Document from the bound data, the built Document] of +input+.
   def model(input, engine)
-    entry, text, tree = Amath::Parser.run(input, decimal: DECIMAL, engine: engine)
+    entry, text, _legacy, bound_data, normalized = Amath::Parser.run(input,
+                                                                     decimal: DECIMAL, engine: engine)
     raise "#{input.inspect}: ran on #{Amath.last_engine}, not #{engine}" unless Amath.last_engine == engine
 
     data = { "decimal" => DECIMAL }
-    data["expression"] = Amath.bindings.apply(entry, tree).fetch(:expression) unless text.empty?
+    unless text.empty?
+      # The native tier's envelope carries the binding output bound; the
+      # Ruby engine applies the declared bindings to its normalized tree.
+      bound = bound_data || Amath.bindings.apply(entry, normalized)
+      data["expression"] = bound.fetch(:expression)
+    end
     document = Amath.parse_model(input, decimal: DECIMAL, engine: engine)
     [model_node(Amath::Model::Document, data, "/"), document]
   end
@@ -217,7 +226,10 @@ module StageCases
       raise "#{path}: schema_version is not 1"
     end
 
-    return model_payload(corpus, File.basename(path, ".yml"), engines) if boundary == "typed-model"
+    if boundary == "typed-model"
+      return model_payload(corpus, File.basename(path, ".yml"),
+                           engines)
+    end
 
     group = File.basename(path, ".yml")
     cases = corpus.fetch("cases").map do |entry|
@@ -279,7 +291,8 @@ module StageCases
   def lml(commit)
     export = JSON.parse(File.read(File.join(ROOT, LML)))
     { "format" => export.fetch("format"),
-      "checksum" => "sha256:#{Digest::SHA256.file(File.join(ROOT, LML)).hexdigest}",
+      "checksum" => "sha256:#{Digest::SHA256.file(File.join(ROOT,
+                                                            LML)).hexdigest}",
       "models" => export.fetch("models").size,
       "export" => tracked(LML, commit) }
   end
@@ -351,6 +364,10 @@ module StageCases
       abort "unknown boundary #{opts[:boundary].inspect} (#{BOUNDARIES.join(', ')})"
     end
     abort "no corpus files" if opts[:corpora].empty?
+    # The generator's rows are production-grammar data: the native tier
+    # serves only the artifact it embeds, so generation pins the bundled
+    # artifact.
+    Amath.artifact_path = Amath::DEFAULT_ARTIFACT_PATH
     opts[:engines].each do |engine|
       abort "unknown engine #{engine.inspect}" unless ENGINES.include?(engine)
       if engine == :native && !Amath.native_available?
@@ -365,8 +382,13 @@ module StageCases
     opts[:corpora] = Dir[glob] if opts[:corpora].empty?
     opts[:corpora] = opts[:corpora].sort
     check(opts)
-    payloads = opts[:corpora].map { |path| payload(path, opts[:engines], opts[:boundary]) }
-    block = (producer(opts[:corpora], opts[:engines], opts[:boundary]) if opts[:producer])
+    payloads = opts[:corpora].map do |path|
+      payload(path, opts[:engines], opts[:boundary])
+    end
+    block = (if opts[:producer]
+               producer(opts[:corpora], opts[:engines],
+                        opts[:boundary])
+             end)
     FileUtils.mkdir_p(opts[:out])
     payloads.each do |data|
       File.write(File.join(opts[:out], "#{data['group']}.yaml"),

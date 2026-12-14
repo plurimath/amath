@@ -56,10 +56,6 @@ RSpec.describe "Amath deep nesting" do
     end
   end
 
-  it "installs the recursion-limit guard into Parsanol's native error path" do
-    expect(Amath::NativeRecursionGuard.installed?).to be(true)
-  end
-
   it "builds the same shallow brace tree as the parser" do
     expect(plain(Amath::Parser.raw("{{x}}"))).to eq(braces_tree(2))
   end
@@ -95,9 +91,12 @@ RSpec.describe "Amath deep nesting" do
   end
 
   it "raises NestingTooDeep under engine: :native instead of running Ruby" do
-    allow(Amath.artifact).to receive(:parse).and_call_original
-    allow(Amath.artifact).to receive(:parse).with(anything, anything, mode: :native)
-      .and_raise(Parsanol::RecursionLimitExceeded, "Maximum recursion depth (500) exceeded")
+    allow(Amath::Native).to receive(:envelope).and_return(
+      "error" => { "category" => "recursion_limit", "depth" => 500, "max_depth" => 500,
+                   "message" => "Maximum recursion depth (500) exceeded",
+                   "byte_offset" => nil, "grammar_byte_offset" => nil,
+                   "offset_source" => "preprocessed_input" },
+    )
     expect { Amath::Parser.raw("#{'{' * 200}x#{'}' * 200}", engine: :native) }
       .to raise_error(Amath::NestingTooDeep, /native engine's recursion limit.*engine: :ruby/) { |e|
         expect(e).to be_a(Amath::ParseError)
@@ -105,7 +104,6 @@ RSpec.describe "Amath deep nesting" do
         expect(e.char_offset).to be_nil
       }
     expect(Amath.last_engine).to eq(:native)
-    expect(Amath.artifact).not_to have_received(:parse).with(anything, anything, mode: :ruby)
   end
 
   it "never lets SystemStackError escape on deep rejected input" do
@@ -175,6 +173,7 @@ RSpec.describe "Amath deep nesting" do
   # Sums and sequences are parsed as repetitions and renested by
   # Amath::Renester, so their length costs no recursion depth on either
   # engine (Plurimath#transform_depth_spec: 750 and 800 terms).
+  # This spec parses the bundled artifact (see before), so both legs run.
   engines = %i[native ruby]
   [["x", 800], ["x", 2000], ["x", 5000], ["sqrt x", 800]].each do |term, count|
     engines.each do |engine|
@@ -190,7 +189,7 @@ RSpec.describe "Amath deep nesting" do
   it "parses a long sum of matrices and matrix fractions on both engines" do
     terms = ["[[1,2],[3,4]]", "[[1,2],[3,4]]/x"]
     input = Array.new(400) { |i| terms[i % 2] }.join(" + ")
-    native, ruby = %i[native ruby].map do |engine|
+    native, ruby = engines.map do |engine|
       leaves(Amath::Parser.raw(input, engine: engine)).map { |s| [s.to_s, s.offset] }
     end
     expect(native).to eq(ruby)
@@ -202,8 +201,8 @@ RSpec.describe "Amath deep nesting" do
     expect(Amath.last_engine).to eq(:native)
   end
 
-  it "restores the guard flag after a native call" do
+  it "leaves no engine state on the thread after a native call" do
     Amath::Parser.raw("#{'(' * 200}x")
-    expect(Thread.current[Amath::NativeRecursionGuard::KEY]).to be_nil
+    expect(Amath.last_engine).to eq(:native)
   end
 end

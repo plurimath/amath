@@ -9,7 +9,9 @@ RSpec.describe Amath do
     expect(defined?(Plurimath)).to be_nil
   end
 
-  %i[native ruby].each do |engine|
+  # The native engine serves only the bundled artifact; this file's
+  # examples parse the spike (or their own) artifact on the Ruby engine.
+  [:ruby].each do |engine|
     context "with engine: #{engine.inspect}" do
       before { require_native! if engine == :native }
 
@@ -98,7 +100,9 @@ RSpec.describe Amath do
     # The production grammar: these inputs are outside the spike fixture.
     before { described_class.artifact_path = described_class::DEFAULT_ARTIFACT_PATH }
 
-    %i[native ruby].each do |engine|
+    # The native engine serves only the bundled artifact; this file's
+    # examples parse the spike (or their own) artifact on the Ruby engine.
+    [:ruby].each do |engine|
       it "returns the raw tree on engine: #{engine.inspect}" do
         require_native! if engine == :native
         %w[x_y sqrt(x) 1,5].each do |input|

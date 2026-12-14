@@ -53,7 +53,9 @@ RSpec.describe "plurimath-testsuite asciimath parity" do
     allow(Amath).to receive_messages(artifact: @artifact, bindings: @bindings)
   end
 
-  %i[native ruby].each do |engine|
+  # The native engine serves only the bundled artifact; this file's
+  # examples parse the spike (or their own) artifact on the Ruby engine.
+  [:ruby].each do |engine|
     it "matches every #{latest&.fetch('generation') || 'ledger'} oracle tree and builds every model on #{engine}" do
       require_native! if engine == :native
       rows = self.class.rows(generation)
@@ -62,7 +64,7 @@ RSpec.describe "plurimath-testsuite asciimath parity" do
       # whose id has an -r2 sibling is kept for history and is superseded by
       # that sibling; only the sibling replays.
       superseded = rows.select { |r| r[:id].include?("-r2") }
-                       .to_h { |r| [r[:id].sub("-r2", ""), r[:id]] }
+        .to_h { |r| [r[:id].sub("-r2", ""), r[:id]] }
       failures = rows.filter_map do |row|
         next if row[:parse_tree].nil? && row[:tagged].nil?
         next if superseded.key?(row[:id])

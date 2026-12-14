@@ -22,9 +22,11 @@ RSpec.describe "Amath artifact loading" do
 
   def expect_artifact_error(path, pattern)
     Amath.artifact_path = path
-    %i[auto ruby].each do |engine|
-      expect { Amath::Parser.raw("x", engine: engine) }.to raise_error(Amath::ArtifactError, pattern)
-    end
+    # Artifact health is the Ruby engine's concern: the native engine
+    # embeds its own artifact and never loads artifact_path, so :auto
+    # resolves to :native (which cannot hit a broken path) whenever the
+    # extension is available.
+    expect { Amath::Parser.raw("x", engine: :ruby) }.to raise_error(Amath::ArtifactError, pattern)
   end
 
   it "defaults to artifacts/asciimath.json inside the gem" do

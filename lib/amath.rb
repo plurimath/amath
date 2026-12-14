@@ -13,6 +13,7 @@ module Amath
   autoload :ArtifactError, "amath/errors"
   autoload :EngineUnavailable, "amath/errors"
   autoload :Artifact, "amath/artifact"
+  autoload :Native, "amath/native"
   autoload :Configuration, "amath/configuration"
   autoload :Engine, "amath/engine"
   autoload :ErrorPosition, "amath/error_position"
@@ -101,4 +102,3 @@ end
 
 # Installs a hook into Parsanol at load time, so it is required, not
 # autoloaded.
-require_relative "amath/native_recursion_guard"

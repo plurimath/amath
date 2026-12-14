@@ -7,7 +7,7 @@ RSpec.describe Amath::Engine do
     end
 
     it "picks Ruby under :auto without the native extension" do
-      allow(Parsanol::Native).to receive(:available?).and_return(false)
+      allow(Amath::Native).to receive(:available?).and_return(false)
       expect(described_class.resolve(:auto)).to eq(:ruby)
     end
 
@@ -18,7 +18,7 @@ RSpec.describe Amath::Engine do
   end
 
   it "reports the native extension as unavailable when probing fails" do
-    allow(Parsanol::Native).to receive(:available?).and_raise(LoadError)
+    allow(Amath::Native).to receive(:available?).and_raise(LoadError)
     expect(described_class.native_available?).to be(false)
   end
 
@@ -28,10 +28,10 @@ RSpec.describe Amath::Engine do
   end
 
   it "keeps deep input off native on other threads without fallback" do
+    Amath.artifact_path = Amath::DEFAULT_ARTIFACT_PATH
     input = "#{'(' * 30}x#{')' * 30}"
     error = Thread.new do
-      described_class.run(Amath.artifact, "dot", input, :native,
-                          fallback: false)
+      Amath::Parser.raw(input, engine: :native)
     rescue Amath::NestingTooDeep => e
       e
     end.value

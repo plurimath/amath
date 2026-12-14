@@ -15,8 +15,11 @@ module Amath
       Thread.current[LAST_ENGINE_KEY]
     end
 
+    # The native tier serves only the artifact it embeds (the bundled
+    # production grammar): when artifact_path points elsewhere (tests swap
+    # in spike artifacts), the Ruby engine serves instead.
     def native_available?
-      Parsanol::Native.available?
+      Amath::Native.available? && Amath.artifact_path == Amath::DEFAULT_ARTIFACT_PATH
     rescue LoadError, StandardError
       false
     end
@@ -30,7 +33,7 @@ module Amath
         return :native if native_available?
 
         raise EngineUnavailable,
-              "engine: :native requested but the Parsanol native extension " \
+              "engine: :native requested but the Amath native extension " \
               "is not available on this platform (#{RUBY_PLATFORM}, Ruby #{RUBY_VERSION})"
       else
         raise ArgumentError,
@@ -106,15 +109,7 @@ module Amath
     end
 
     def run_mode(artifact, entry, text, mode)
-      # Parsanol's mode: :native silently runs Ruby when the extension is
-      # missing; resolve has already checked availability.
-      if mode == :native
-        NativeRecursionGuard.watch do
-          artifact.parse(entry, text, mode: :native)
-        end
-      else
-        artifact.parse(entry, text, mode: mode)
-      end
+      artifact.parse(entry, text, mode: mode)
     rescue Parsanol::RecursionLimitExceeded => e
       # parsanol 1.3.134+ raises this for native deep nesting.
       raise NativeRecursionLimit, e.message.lines.first.to_s.strip, cause: nil
@@ -133,6 +128,17 @@ module Amath
             "artifact #{Amath.artifact_path} cannot be used: #{e.class}: #{e.message}"
     end
 
+    # The native engine's refusal envelope as the ParseError the producer
+    # reports. AsciiMath has no stage preprocessing, so the envelope's byte
+    # offset addresses the caller's +text+ directly.
+    def native_parse_error(error, text)
+      byte = error["byte_offset"]
+      char = byte && text.byteslice(0, byte).force_encoding(Encoding::UTF_8).scrub.length
+      where = byte ? " at character #{char} (byte #{byte})" : ""
+      ParseError.new("AsciiMath input rejected#{where}: #{error['message'].lines.first.to_s.strip[0, 200]}",
+                     input: text, byte_offset: byte, char_offset: char)
+    end
+
     def parse_error(error, artifact, entry, text)
       byte = ErrorPosition.byte_offset(error, artifact, entry, text)
       char = byte && ErrorPosition.char_offset(text, byte)
@@ -145,7 +151,6 @@ module Amath
       Thread.current[LAST_ENGINE_KEY] = mode
     end
 
-    private_class_method :run_with_fallback, :native_too_deep, :run_mode,
-                         :parse_error, :record, :too_deep_for_native_thread?
+    private_class_method :run_with_fallback, :run_mode, :parse_error
   end
 end

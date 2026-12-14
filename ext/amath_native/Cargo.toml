@@ -1,0 +1,26 @@
+# Amath Native Extension
+#
+# The MRI tier of amath: a cdylib defining Amath::Native through
+# magnus, binding the engine's amath-rs crate directly.
+
+[package]
+name = "amath_native"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.75"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+# rb-sys for Ruby C API - WITHOUT link-ruby for dynamic extension
+rb-sys = { version = "0.9.124", features = ["global-allocator"] }
+
+# magnus for Ruby bindings
+magnus = { version = "0.9" }
+
+# The engine with its magnus bindings, pinned to the engine revision the
+# gem ships; bumped with the engine's release train so platform gems stay
+# byte-reproducible.
+plurimath-amath = { git = "https://github.com/plurimath/amath-rs", rev = "09d01c9a5d9552c97b5b3bfe503d156f86fd1705", features = ["ruby"] }

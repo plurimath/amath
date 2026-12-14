@@ -2,22 +2,28 @@
 
 RSpec.describe "Amath engine policy" do
   context "when the native extension is available" do
-    before { require_native! }
+    # The native tier serves only the artifact it embeds (the bundled
+    # production grammar); these examples parse the production grammar on
+    # the native engine.
+    before do
+      require_native!
+      Amath.artifact_path = Amath::DEFAULT_ARTIFACT_PATH
+    end
 
     it "engine: :auto runs the native engine" do
-      expect(Parsanol::Native).to receive(:parse).and_call_original
+      expect(Amath::Native).to receive(:parse_strict_json).and_call_original
       Amath::Parser.raw("sinh x")
       expect(Amath.last_engine).to eq(:native)
     end
 
     it "engine: :native runs the native engine" do
-      expect(Parsanol::Native).to receive(:parse).and_call_original
+      expect(Amath::Native).to receive(:parse_strict_json).and_call_original
       Amath::Parser.raw("sinh x", engine: :native)
       expect(Amath.last_engine).to eq(:native)
     end
 
     it "engine: :ruby never calls the native engine" do
-      expect(Parsanol::Native).not_to receive(:parse)
+      expect(Amath::Native).not_to receive(:parse_strict_json)
       Amath::Parser.raw("sinh x", engine: :ruby)
       expect(Amath.last_engine).to eq(:ruby)
     end
@@ -29,16 +35,16 @@ RSpec.describe "Amath engine policy" do
   end
 
   context "when the native extension is unavailable" do
-    before { allow(Parsanol::Native).to receive(:available?).and_return(false) }
+    before { allow(Amath::Native).to receive(:available?).and_return(false) }
 
     it "engine: :native raises EngineUnavailable instead of running Ruby" do
-      expect(Parsanol::Native).not_to receive(:parse)
+      expect(Amath::Native).not_to receive(:parse_strict_json)
       expect { Amath::Parser.raw("sinh x", engine: :native) }
         .to raise_error(Amath::EngineUnavailable, /native extension is not available/)
     end
 
     it "engine: :auto runs the Ruby engine" do
-      expect(Parsanol::Native).not_to receive(:parse)
+      expect(Amath::Native).not_to receive(:parse_strict_json)
       tree = Amath::Parser.raw("sinh x")
       expect(tree[:expr][:sequence][:unary][:unary_class].to_s).to eq("sinh")
       expect(Amath.last_engine).to eq(:ruby)
