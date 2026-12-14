@@ -30,15 +30,18 @@ env:
 jobs:
   replay:
     name: Pinned testsuite generation replay (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
+    # ubuntu-24.04 pins to 22.04: rb-sys bindgen of Ruby headers fails on
+    # 24.04's newer libclang.
+    runs-on: ${{ matrix.os == 'ubuntu-24.04' && 'ubuntu-22.04' || matrix.os }}
     strategy:
       fail-fast: false
       matrix:
         os: [ ubuntu-24.04, windows-latest, macos-latest ]
     env:
-      # Parsanol ships a precompiled native extension for x86_64 Linux; fail
-      # there instead of skipping the native-engine examples if it is missing.
-      # On Windows and macOS the native examples skip when it is absent.
+      # The native engine is the magnus extension (ext/amath_native); fail
+      # there instead of skipping the native-engine examples if it cannot
+      # be compiled for the running Ruby. On Windows and macOS the native
+      # examples skip when it is absent.
       AMATH_REQUIRE_NATIVE: ${{ matrix.os == 'ubuntu-24.04' && '1' || '0' }}
     timeout-minutes: 60
 
@@ -53,10 +56,15 @@ jobs:
           echo "PARSANOL_VERSION=$(awk '/^compiler_version /{print $2}' artifacts/asciimath.checksums.txt)" >> "$GITHUB_ENV"
           echo "ARTIFACT_RUBY=$(jq -r .unicode_tables artifacts/asciimath.json | sed -E 's/.*Ruby ([0-9.]+)\)$/\1/')" >> "$GITHUB_ENV"
 
-      - uses: ruby/setup-ruby@v1
+      - uses: oxidize-rb/actions/setup-ruby-and-rust@v1
         with:
           ruby-version: ${{ env.ARTIFACT_RUBY }}
           bundler-cache: true
+          cargo-cache: 'false'
+
+      # The native engine is the magnus extension; compile it for the
+      # running Ruby before the required-native replay.
+      - run: bundle exec rake compile
 
       - name: Check TESTSUITE_COMMIT matches the pin
         run: |
