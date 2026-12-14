@@ -20,7 +20,9 @@ RSpec.describe "Amath.parse_model typed model" do
     document.expression.expr.amath_chain
   end
 
-  %i[native ruby].each do |engine|
+  # The native engine serves only the bundled artifact; this file's
+  # examples parse the spike (or their own) artifact on the Ruby engine.
+  [:ruby].each do |engine|
     context "with engine: #{engine.inspect}" do
       before { require_native! if engine == :native }
 

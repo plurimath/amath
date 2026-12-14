@@ -9,10 +9,19 @@ module EngineHelpers
   # AMATH_REQUIRE_NATIVE=1 (set in CI) a missing extension fails instead of
   # skipping.
   def require_native!
-    return if Amath.native_available?
-    raise "Parsanol native extension unavailable" if ENV["AMATH_REQUIRE_NATIVE"] == "1"
+    # The magnus extension, not the guarded native_available?: specs that
+    # pointed artifact_path elsewhere run both legs on Ruby.
+    return if Amath::Native.available?
+    raise "the Amath native extension is unavailable" if ENV["AMATH_REQUIRE_NATIVE"] == "1"
 
-    skip "Parsanol native extension unavailable on #{RUBY_PLATFORM}"
+    skip "the Amath native extension is unavailable on #{RUBY_PLATFORM}"
+  end
+
+  # The engine legs a spec runs. The native engine serves only the
+  # artifact it embeds (the bundled production grammar); a spec that
+  # pointed artifact_path elsewhere runs both legs on Ruby.
+  def engines
+    Amath.artifact_path == Amath::DEFAULT_ARTIFACT_PATH ? Amath::Configuration::ENGINES - [:auto] : [:ruby]
   end
 end
 

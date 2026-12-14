@@ -39,4 +39,9 @@ module Amath
   # +engine: :native+ was requested but Parsanol's native extension is not
   # available on this platform.
   class EngineUnavailable < Error; end
+
+  # An engine's own recursion limit refused the input (was raised by the
+  # Parsanol::Native guard before the magnus tier replaced it; run_with_fallback
+  # reruns such input on Ruby under +engine: :auto+).
+  class NativeRecursionLimit < Error; end
 end

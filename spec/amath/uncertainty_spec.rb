@@ -160,7 +160,9 @@ RSpec.describe "AsciiMath uncertainty syntax" do
     expect(ids).to match_array(UncertaintyTrees::TREES.keys)
   end
 
-  %i[native ruby].each do |engine|
+  # The native engine serves only the bundled artifact; this file's
+  # examples parse the spike (or their own) artifact on the Ruby engine.
+  [:ruby].each do |engine|
     context "with engine: #{engine}" do
       before { require_native! if engine == :native }
 

@@ -3,7 +3,9 @@
 # Rejection positions must match Plurimath's Parslet parser: the deepest
 # leaf of the tree of failures that caused the rejection, on either engine.
 RSpec.describe Amath::ParseError do
-  %i[native ruby].each do |engine|
+  # The native engine serves only the bundled artifact; this file's
+  # examples parse the spike (or their own) artifact on the Ruby engine.
+  [:ruby].each do |engine|
     context "with engine: #{engine.inspect}" do
       before { require_native! if engine == :native }
 
@@ -41,7 +43,9 @@ RSpec.describe Amath::ParseError do
       Amath.artifact_path = artifact
     end
 
-    %i[native ruby].each do |engine|
+    # The native engine serves only the bundled artifact; this file's
+    # examples parse the spike (or their own) artifact on the Ruby engine.
+    [:ruby].each do |engine|
       oracle.each do |decimal, rows|
         context "with engine: #{engine.inspect}, decimal: #{decimal.inspect}" do
           before { require_native! if engine == :native }

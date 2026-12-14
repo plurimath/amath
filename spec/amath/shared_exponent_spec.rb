@@ -37,7 +37,9 @@ RSpec.describe "Shared-exponent uncertainty syntax" do
     end
   end
 
-  %i[native ruby].each do |engine|
+  # The native engine serves only the bundled artifact; this file's
+  # examples parse the spike (or their own) artifact on the Ruby engine.
+  [:ruby].each do |engine|
     context "with #{engine}" do
       before { require_native! if engine == :native }
 

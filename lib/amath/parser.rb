@@ -11,10 +11,10 @@ module Amath
     # data, and lutaml-model builds the nested model from the declared
     # attribute types. Empty input is a Document without expression.
     def model(input, decimal:, engine:)
-      entry, text, tree = run(input, decimal: decimal, engine: engine)
+      entry, text, _legacy, bound_data, normalized = run(input, decimal: decimal, engine: engine)
       return Model::Document.new(decimal: decimal) if text.empty?
 
-      bound = Amath.bindings.apply(entry, tree)
+      bound = bound_data || Amath.bindings.apply(entry, normalized)
       Model::Document.new(expression: bound.fetch(:expression), decimal: decimal)
     end
 
@@ -22,7 +22,8 @@ module Amath
     # leaves, or a plain "" for empty input), as amath 0.1 returned it; what
     # Amath.parse returns. See RawTree.
     def raw(input, decimal: ".", engine: :auto)
-      RawTree.legacy(run(input, decimal: decimal, engine: engine).last)
+      _entry, _text, legacy, _bound_data, normalized = run(input, decimal: decimal, engine: engine)
+      legacy || RawTree.legacy(normalized)
     end
 
     # amath 0.1's Parser.parse: the raw tree, with the same required keywords.
@@ -30,14 +31,72 @@ module Amath
       raw(input, decimal: decimal, engine: engine)
     end
 
-    # [entry, input text, tree of the normalized grammar].
+    # [entry, input text, the finished legacy raw tree or nil, the engine's
+    # bound data or nil, the normalized grammar tree or nil]. The native
+    # tier's envelope carries the tree already unwrapped and renested and
+    # the binding output bound; the Ruby engine reports the normalized
+    # tree, which RawTree and the bindings finish here.
     def run(input, decimal:, engine:)
       entry = entry_for(decimal)
       text = normalize_input(input)
       mode = Engine.resolve(engine)
-      tree = Engine.run(Amath.artifact, entry, text, mode,
-                        fallback: engine == :auto)
-      [entry, text, tree]
+      if mode == :native
+        return native_run(entry, text, decimal, fallback: engine == :auto)
+      end
+
+      tree = Engine.run(Amath.artifact, entry, text, :ruby, fallback: engine == :auto)
+      [entry, text, nil, nil, tree]
+    end
+
+    # The native tier's result: the amath-rs engine runs through the
+    # magnus extension and reports the whole boundary in one envelope (the
+    # tree, its legacy unwrapping and the bound data, with the refusal
+    # policy AsciiMath's no-preprocessing offsets share). Input too deep
+    # for a worker thread, or over the engine's recursion limit, reruns on
+    # the Ruby engine under engine: :auto.
+    def native_run(entry, text, decimal, fallback:)
+      if Engine.too_deep_for_native_thread?(text)
+        Engine.record(:native)
+        unless fallback
+          raise Engine.native_too_deep(
+            text, "nesting depth over #{Configuration::THREAD_NATIVE_DEPTH} off the main thread"
+          )
+        end
+
+        return ruby_result(entry, text)
+      end
+
+      envelope = Amath::Native.envelope(text, decimal)
+      if (error = envelope["error"]) && native_refusal(error, text, fallback)
+        return ruby_result(entry, text)
+      end
+
+      Engine.record(:native)
+      tree = Amath::Native.raw_tree(envelope.fetch("legacy_tree"))
+      [entry, text, tree, { expression: envelope.fetch("bound").fetch("expression") }, nil]
+    end
+
+    # The engine's refusal: reruns on Ruby under +fallback+ when the
+    # engine's recursion limit refused; invalid arguments and parse
+    # refusals raise. Returns true when the caller reruns on Ruby.
+    def native_refusal(error, text, fallback)
+      Engine.record(:native)
+      case error.fetch("category")
+      when "recursion_limit", "call_depth_limit"
+        raise Engine.native_too_deep(text, "the engine's recursion limit") unless fallback
+
+        true
+      when "invalid_argument"
+        raise ArgumentError, error.fetch("message")
+      else
+        raise Engine.native_parse_error(error, text)
+      end
+    end
+
+    # The pure-Ruby engine's result.
+    def ruby_result(entry, text)
+      tree = Engine.run(Amath.artifact, entry, text, :ruby, fallback: false)
+      [entry, text, nil, nil, tree]
     end
 
     # The bundled grammar's entry rules put the whole expression under one

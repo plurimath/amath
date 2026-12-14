@@ -10,6 +10,7 @@ gemspec
 gem "parsanol", ENV.fetch("PARSANOL_VERSION") if ENV["PARSANOL_VERSION"]
 
 gem "rake", "~> 13.0"
+gem "rake-compiler", "~> 1.2"
 gem "rspec", "~> 3.0"
 # unitsdb unit symbols and names for scripts/check_reserved_words.rb.
 # Pinned: data/quantities.json (scripts/quantities.rb) is generated from it.

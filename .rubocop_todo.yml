@@ -171,3 +171,15 @@ Style/MapJoin:
 Style/Semicolon:
   Exclude:
     - 'spec/amath/deep_nesting_spec.rb'
+
+# Offense count: 2
+# Configuration parameters: AllowedMethods, AllowedPatterns, CountRepeatedAttributes.
+Metrics/AbcSize:
+  Exclude:
+    - 'lib/amath/native.rb'
+
+# Offense count: 2
+# Configuration parameters: CountComments, Max, CountAsOne.
+Metrics/MethodLength:
+  Exclude:
+    - 'lib/amath/native.rb'

@@ -11,21 +11,26 @@ permissions:
 jobs:
   rspec:
     name: rspec (Ruby ${{ matrix.ruby }})
-    runs-on: ubuntu-latest
+    # ubuntu-22.04: the rb-sys bindgen of the Ruby 3.2 headers needs the
+    # older libclang (the parsanol-ruby CI matrix's runner).
+    runs-on: ubuntu-22.04
     strategy:
       fail-fast: false
       matrix:
         ruby: [ "3.2", "3.3", "3.4" ]
     env:
-      # Parsanol ships a precompiled native extension for x86_64 Linux;
-      # fail instead of skipping the native-engine examples if it is missing.
+      # The native engine is the magnus extension, compiled below; fail
+      # instead of skipping the native-engine examples if it cannot build.
       AMATH_REQUIRE_NATIVE: "1"
     steps:
       - uses: actions/checkout@v4
-      - uses: ruby/setup-ruby@v1
+      - uses: oxidize-rb/actions/setup-ruby-and-rust@v1
         with:
           ruby-version: ${{ matrix.ruby }}
           bundler-cache: true
+          cargo-cache: 'false'
+      # The native engine's extension, for the running Ruby.
+      - run: bundle exec rake compile
       # The asciimath stage rows (generation 6, the quoted uncertainty
       # channel) the raw-tree parity spec compares with
       # (spec/amath/testsuite_parity_spec.rb).

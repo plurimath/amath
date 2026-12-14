@@ -25,7 +25,9 @@ RSpec.describe "StageCases typed-model rows" do
     node.fetch("fields").to_h
   end
 
-  %i[native ruby].each do |engine|
+  # The native engine serves only the bundled artifact; this file's
+  # examples parse the spike (or their own) artifact on the Ruby engine.
+  [:ruby].each do |engine|
     context "with engine: #{engine.inspect}" do
       before { require_native! if engine == :native }
 
@@ -55,9 +57,12 @@ RSpec.describe "StageCases typed-model rows" do
 
   it "writes fields in declaration order and leaves nil fields out" do
     data = { "kind" => nil, "spelling" => "x" }
-    expect(StageCases.model_node(Amath::Model::Document, { "decimal" => "," }, "/"))
-      .to eq("node" => "Amath::Model::Document", "fields" => [["decimal", { "str" => "," }]])
-    expect(StageCases.model_node(Amath::Model::MathSymbol, data, "/")["fields"].map(&:first))
+    expect(StageCases.model_node(Amath::Model::Document, { "decimal" => "," },
+                                 "/"))
+      .to eq("node" => "Amath::Model::Document",
+             "fields" => [["decimal", { "str" => "," }]])
+    expect(StageCases.model_node(Amath::Model::MathSymbol, data,
+                                 "/")["fields"].map(&:first))
       .to eq(%w[spelling value kind])
   end
 
@@ -74,17 +79,23 @@ RSpec.describe "StageCases typed-model rows" do
     data = StageCases.payload(corpus, StageCases::ENGINES, "typed-model")
     expect(data["group"]).to eq("model-uncertainty-shared-exponent")
     expect(data["boundary"]).to eq("typed-model")
-    ids = YAML.safe_load_file(corpus).fetch("cases").map { |c| "uncertainty-shared-exponent.#{c['id']}.model" }
+    ids = YAML.safe_load_file(corpus).fetch("cases").map do |c|
+      "uncertainty-shared-exponent.#{c['id']}.model"
+    end
     expect(data["cases"].map { |c| c["id"] }).to eq(ids)
-    expect(data["cases"].map { |c| c.dig("expected", "tree", "node") }.uniq).to eq(["Amath::Model::Document"])
+    expect(data["cases"].map do |c|
+      c.dig("expected", "tree", "node")
+    end.uniq).to eq(["Amath::Model::Document"])
   end
 
   it "names the committed LML export and its checksum" do
     lml = StageCases.lml("0" * 40)
     sha = Digest::SHA256.file(File.join(root, StageCases::LML)).hexdigest
-    expect(lml).to include("format" => "amath-lml/1", "checksum" => "sha256:#{sha}")
+    expect(lml).to include("format" => "amath-lml/1",
+                           "checksum" => "sha256:#{sha}")
     expect(lml["models"]).to eq(Amath::Model.classes.size)
-    expect(lml["export"]).to include("path" => "model/asciimath.lml.json", "sha256" => sha)
+    expect(lml["export"]).to include("path" => "model/asciimath.lml.json",
+                                     "sha256" => sha)
   end
 
   it "refuses an unknown boundary" do
