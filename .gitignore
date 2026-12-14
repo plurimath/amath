@@ -1,6 +1,9 @@
-/.bundle/
-/vendor/
-/pkg/
-/Gemfile.lock
-/.rspec_status
 /*.gem
+/.bundle/
+/.rspec_status
+/Gemfile.lock
+/pkg/
+/vendor/
+/lib/amath/amath_native.*.so
+/lib/amath/amath_native.*.bundle
+/lib/amath/amath_native.*.dll
