@@ -4,6 +4,6 @@
 /Gemfile.lock
 /pkg/
 /vendor/
-/lib/amath/amath_native.*.so
-/lib/amath/amath_native.*.bundle
-/lib/amath/amath_native.*.dll
+/lib/amath/amath_native*.so
+/lib/amath/amath_native*.bundle
+/lib/amath/amath_native*.dll
