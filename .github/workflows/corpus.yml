@@ -59,8 +59,14 @@ jobs:
       - uses: oxidize-rb/actions/setup-ruby-and-rust@v1
         with:
           ruby-version: ${{ env.ARTIFACT_RUBY }}
-          bundler-cache: true
+          bundler-cache: 'false'
           cargo-cache: 'false'
+
+      # Install after the action: the action's bindgen configuration
+      # (BINDGEN_EXTRA_CLANG_ARGS) runs after its bundled install, and the
+      # development Gemfile pulls the native latexmath gem, whose install
+      # compiles the extension (clang 20 headers otherwise fail).
+      - run: bundle install
 
       # The native engine is the magnus extension; compile it for the
       # running Ruby before the required-native replay.
