@@ -14,8 +14,11 @@ module Amath
   # serves instead — see Engine.
   module Native
     # The unwrapped legacy tree's slice wires (the JSON the engine emits):
-    # {value, line, column, offset, length}, sorted.
+    # {value, line, column, offset, length} for a slice the grammar
+    # captured, and {offset, length, value} for a slice its unwrap and
+    # renest merged or synthesized (Slice#+ and flattened repetitions).
     SLICE_KEYS = %w[column length line offset value].freeze
+    COMPACT_SLICE_KEYS = %w[length offset value].freeze
 
     @native_state = :pending
 
@@ -81,7 +84,8 @@ module Amath
       def tree_node(value)
         case value
         when Hash
-          if value.keys.sort == SLICE_KEYS
+          keys = value.keys.sort
+          if [SLICE_KEYS, COMPACT_SLICE_KEYS].include?(keys)
             Parsanol::Slice.new(value.fetch("offset"),
                                 value.fetch("value").dup.force_encoding(Encoding::UTF_8))
           else
