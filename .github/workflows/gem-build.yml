@@ -48,6 +48,14 @@ jobs:
         with:
           ruby-version: "3.4"
 
+      # The development group pulls plurimath for the corpus replay specs,
+      # and plurimath's latexmath and umath dependencies try to build their
+      # native extensions inside the cross-gem dock, where the link fails.
+      # The gem build needs none of it: the app-local Bundler config makes
+      # the dock's `bundle install` skip the development group.
+      - name: Build without the development group
+        run: bundle config set --local without development
+
       # Pinned to the exact release: the floating major tag moves its
       # rake-compiler-dock image, and one runner/toolchain drift re-broke
       # every consumer's windows leg at once in the 2026-10 window.
