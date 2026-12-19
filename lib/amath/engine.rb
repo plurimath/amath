@@ -130,10 +130,16 @@ module Amath
 
     # The native engine's refusal envelope as the ParseError the producer
     # reports. AsciiMath has no stage preprocessing, so the envelope's byte
-    # offset addresses the caller's +text+ directly.
-    def native_parse_error(error, text)
-      byte = error["byte_offset"]
-      char = byte && text.byteslice(0, byte).force_encoding(Encoding::UTF_8).scrub.length
+    # offset addresses the caller's +text+ directly. The envelope's offset
+    # is the native engine's farthest failure; the refusal reports the
+    # position the Ruby engine gives for the same text (ErrorPosition),
+    # falling back to the envelope's when the Ruby pass gives none, so
+    # engine: :auto and :native refusals carry the same byte_offset and
+    # char_offset as engine: :ruby.
+    def native_parse_error(error, text, artifact, entry)
+      byte = ErrorPosition.ruby_byte_offset(artifact, entry, text) ||
+        error["byte_offset"]
+      char = byte && ErrorPosition.char_offset(text, byte)
       where = byte ? " at character #{char} (byte #{byte})" : ""
       ParseError.new("AsciiMath input rejected#{where}: #{error['message'].lines.first.to_s.strip[0, 200]}",
                      input: text, byte_offset: byte, char_offset: char)

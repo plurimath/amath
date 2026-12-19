@@ -67,7 +67,7 @@ module Amath
       end
 
       envelope = Amath::Native.envelope(text, decimal)
-      if (error = envelope["error"]) && native_refusal(error, text, fallback)
+      if (error = envelope["error"]) && native_refusal(error, text, entry, fallback)
         return ruby_result(entry, text)
       end
 
@@ -79,7 +79,7 @@ module Amath
     # The engine's refusal: reruns on Ruby under +fallback+ when the
     # engine's recursion limit refused; invalid arguments and parse
     # refusals raise. Returns true when the caller reruns on Ruby.
-    def native_refusal(error, text, fallback)
+    def native_refusal(error, text, entry, fallback)
       Engine.record(:native)
       case error.fetch("category")
       when "recursion_limit", "call_depth_limit"
@@ -89,7 +89,7 @@ module Amath
       when "invalid_argument"
         raise ArgumentError, error.fetch("message")
       else
-        raise Engine.native_parse_error(error, text)
+        raise Engine.native_parse_error(error, text, Amath.artifact, entry)
       end
     end
 

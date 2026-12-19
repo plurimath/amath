@@ -13,6 +13,29 @@ module Amath
                        text) || deepest_position(failure.parse_failure_cause)
     end
 
+    # The zero-based byte offset a rejection of +text+ on +entry+ has when
+    # the Ruby engine runs it: the Parslet leaf when the Tree reparse finds
+    # one, else the deepest position of the Ruby engine's own failure
+    # cause. A native refusal takes this position so both engines report
+    # one policy. Returns nil if the Ruby pass accepts or exhausts the
+    # stack.
+    def ruby_byte_offset(artifact, entry, text)
+      parslet_position(artifact, entry, text) ||
+        ruby_failure_position(artifact, entry, text)
+    end
+
+    # The deepest position of the failure cause the Ruby engine's parse of
+    # +text+ raises (its Deepest reporter), or nil if the parse accepts or
+    # exhausts the stack.
+    def ruby_failure_position(artifact, entry, text)
+      artifact.parse(entry, text, mode: :ruby)
+      nil
+    rescue Parsanol::ParseFailed => e
+      deepest_position(e.parse_failure_cause)
+    rescue SystemStackError, Parsanol::RecursionLimitExceeded
+      nil
+    end
+
     # The character offset of byte offset +byte+ in +text+.
     def char_offset(text, byte)
       text.byteslice(0, byte).force_encoding(Encoding::UTF_8).scrub.length
@@ -63,6 +86,7 @@ module Amath
       deepest
     end
 
-    private_class_method :parslet_position, :deepest_leaf, :deepest_position
+    private_class_method :parslet_position, :deepest_leaf, :deepest_position,
+                         :ruby_failure_position
   end
 end
