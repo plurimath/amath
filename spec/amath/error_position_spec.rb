@@ -43,9 +43,11 @@ RSpec.describe Amath::ParseError do
       Amath.artifact_path = artifact
     end
 
-    # The native engine serves only the bundled artifact; this file's
-    # examples parse the spike (or their own) artifact on the Ruby engine.
-    [:ruby].each do |engine|
+    # The native engine serves only the bundled artifact: the oracle rows
+    # run on both engines against the bundled grammar, and on the Ruby
+    # engine alone when AMATH_ARTIFACT points at another artifact.
+    engines = artifact == Amath::DEFAULT_ARTIFACT_PATH ? %i[ruby native] : %i[ruby]
+    engines.each do |engine|
       oracle.each do |decimal, rows|
         context "with engine: #{engine.inspect}, decimal: #{decimal.inspect}" do
           before { require_native! if engine == :native }
