@@ -30,8 +30,8 @@
   ],
   "units": {
     "artifact": "asciiunits",
-    "version": "0.1.12",
-    "checksum": "sha256:024f448366e83715ab55695f0772e44b3fba4b32141e1e8ffdd08b828c0df298"
+    "version": "0.1.13",
+    "checksum": "sha256:abdfba4b290fc63e37d7c96bf264bbe7f93c61735e9fda8041517954f19605cc"
   },
   "bindings": {
     "symbol": {
