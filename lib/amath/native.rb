@@ -114,8 +114,9 @@ module Amath
       # rake-compiler installs the extension under the running Ruby's
       # version directory; a source install puts it on the load path flat.
       def load_extension
-        version = RUBY_VERSION.split(".").take(2).join(".")
-        require "amath/#{version}/amath_native"
+        return :loaded if respond_to?(:parse_legacy_json)
+
+        require "amath/#{RUBY_VERSION.split(".").take(2).join(".")}/amath_native"
         :loaded
       rescue LoadError
         begin
@@ -124,6 +125,14 @@ module Amath
         rescue LoadError
           :unavailable
         end
+      rescue StandardError => e
+        unsafe = (defined?(Ractor::IsolationError) &&
+                  e.is_a?(Ractor::IsolationError)) ||
+                 (defined?(Ractor::UnsafeError) &&
+                  e.is_a?(Ractor::UnsafeError))
+        raise unless unsafe
+
+        :unavailable
       end
     end
 
