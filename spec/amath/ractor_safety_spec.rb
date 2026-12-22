@@ -14,6 +14,11 @@ RSpec.describe "Ractor safety" do
   end
 
   it "parses legacy and pma input in a worker Ractor" do
+    # Warm constants that the worker does not autoload on Ruby < 3.4.
+    Amath.parse_model("x_y", engine: :ruby)
+    Amath.parse_model("ustd(1.230, 0.004)", dialect: :pma, engine: :ruby)
+    Amath.parse("x_y", engine: :ruby)
+
     actual = ractor_value(Ractor.new do
       legacy = Amath.parse_model("x_y", engine: :ruby)
       pma = Amath.parse_model("ustd(1.230, 0.004)", dialect: :pma,
