@@ -33,7 +33,7 @@ module Amath
   module RawTree
     extend Parsanol::Atoms::CanFlatten
 
-    WRAPPERS_PATH = File.expand_path("../../grammars/asciimath.wrappers.json", __dir__)
+    WRAPPERS_PATH = File.expand_path("../../grammars/asciimath.wrappers.json", __dir__).freeze
 
     module_function
 
@@ -45,7 +45,8 @@ module Amath
 
     # {wrapper name => kind}, from grammars/asciimath.wrappers.json.
     def wrappers
-      @wrappers ||= JSON.parse(File.read(WRAPPERS_PATH)).fetch("wrappers").freeze
+      Amath.local_cache[:raw_tree_wrappers] ||=
+        JSON.parse(File.read(WRAPPERS_PATH)).fetch("wrappers").freeze
     end
 
     def unwrap(value, wrappers = self.wrappers)

@@ -20,8 +20,6 @@ module Amath
     SLICE_KEYS = %w[column length line offset value].freeze
     COMPACT_SLICE_KEYS = %w[length offset value].freeze
 
-    @native_state = :pending
-
     class << self
       # First call performs the lazy extension load: binding the statically
       # linked engine costs on startup, and `require "amath"` must stay
@@ -107,9 +105,10 @@ module Amath
       end
 
       def native_load!
-        return @native_state unless @native_state == :pending
+        state = Ractor.current[:amath_native_state]
+        return state if state
 
-        @native_state = load_extension
+        Ractor.current[:amath_native_state] = load_extension
       end
 
       # rake-compiler installs the extension under the running Ruby's

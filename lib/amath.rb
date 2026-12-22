@@ -12,6 +12,7 @@ module Amath
   autoload :NestingTooDeep, "amath/errors"
   autoload :ArtifactError, "amath/errors"
   autoload :EngineUnavailable, "amath/errors"
+  autoload :NativeRecursionLimit, "amath/errors"
   autoload :Artifact, "amath/artifact"
   autoload :Native, "amath/native"
   autoload :Configuration, "amath/configuration"
@@ -33,9 +34,18 @@ module Amath
   CLOSING = Configuration::CLOSING
   DEFAULT_ARTIFACT_PATH = Configuration::DEFAULT_ARTIFACT_PATH
 
-  @artifact = Artifact.new(DEFAULT_ARTIFACT_PATH)
-
   module_function
+
+  # Cache storage is per Ractor: class/module instance variables are not
+  # writable from non-main Ractors and their unshareable values are not
+  # readable there either.
+  def local_cache
+    if Ractor.current == Ractor.main
+      @local_cache ||= {}
+    else
+      Ractor.current[:amath_local_cache] ||= {}
+    end
+  end
 
   # Parse +input+ and return its raw tree, exactly as amath 0.1 did: a
   # Hash/Array tree with Parsanol::Slice leaves (a plain "" for empty input),
@@ -80,23 +90,35 @@ module Amath
   end
 
   def artifact_path
-    @artifact.path
+    if Ractor.current == Ractor.main
+      @artifact_path || DEFAULT_ARTIFACT_PATH
+    else
+      Ractor.current[:amath_artifact_path] || @artifact_path || DEFAULT_ARTIFACT_PATH
+    end
   end
 
   # Point Amath at another artifact (mainly for tests). Clears the cache so
   # the next parse loads it.
   def artifact_path=(path)
-    @artifact.path = path
+    value = path.to_s.dup.freeze
+    if Ractor.current == Ractor.main
+      @artifact_path = value
+    else
+      Ractor.current[:amath_artifact_path] = value
+    end
+    local_cache.delete(:artifact)
   end
 
-  # The loaded Parsanol::PARG::Artifact, loaded and verified once.
+  # The loaded Parsanol::PARG::Artifact, loaded and verified once per Ractor.
   def artifact
-    @artifact.fetch
+    local_cache[:artifact] ||= Artifact.new(artifact_path)
+    local_cache[:artifact].fetch
   end
 
   # The artifact's declared Ruby bindings, paired with #artifact.
   def bindings
-    @artifact.bindings
+    local_cache[:artifact] ||= Artifact.new(artifact_path)
+    local_cache[:artifact].bindings
   end
 end
 

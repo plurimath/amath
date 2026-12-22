@@ -14,19 +14,16 @@ module Amath
   # resolve that differently. Text no record lists is an unlisted symbol of
   # its own text.
   module Symbols
-    DATA_PATH = File.expand_path("../../data/asciimath-symbols.json", __dir__)
+    DATA_PATH = File.expand_path("../../data/asciimath-symbols.json", __dir__).freeze
     Entry = Struct.new(:value, :mathml, :kind, :klass, keyword_init: true)
-
-    @lock = Mutex.new
 
     module_function
 
-    # spelling => record, loaded once.
+    # spelling => record, loaded once per Ractor.
     def catalog
-      @catalog || @lock.synchronize do
-        @catalog ||= JSON.parse(File.read(DATA_PATH, encoding: "UTF-8"))
-                         .fetch("symbols").to_h { |r| [r.fetch("spelling"), r] }.freeze
-      end
+      Amath.local_cache[:symbols_catalog] ||=
+        JSON.parse(File.read(DATA_PATH, encoding: "UTF-8"))
+          .fetch("symbols").to_h { |r| [r.fetch("spelling"), r] }.freeze
     end
 
     # The Entry for +text+ (a catalog capture's spelling).

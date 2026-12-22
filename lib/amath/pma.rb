@@ -16,21 +16,19 @@ module Amath
   # the specification leaves open.
   module Pma
     ENTRY = "document"
-    ARTIFACT_PATH = File.expand_path("../../artifacts/pma.json", __dir__)
-    CHECKSUMS_PATH = File.expand_path("../../artifacts/pma.checksums.txt", __dir__)
+    ARTIFACT_PATH = File.expand_path("../../artifacts/pma.json", __dir__).freeze
+    CHECKSUMS_PATH = File.expand_path("../../artifacts/pma.checksums.txt", __dir__).freeze
     UNITS_ENTRY = "expression"
-    QUANTITIES_PATH = File.expand_path("../../data/quantities.json", __dir__)
-
-    @artifact = Artifact.new(ARTIFACT_PATH, entries: [ENTRY])
-    @units = nil
-    @units_lock = Mutex.new
-    @quantities = nil
-    @quantities_lock = Mutex.new
+    QUANTITIES_PATH = File.expand_path("../../data/quantities.json", __dir__).freeze
 
     module_function
 
+    def cache
+      Amath.local_cache[:pma] ||= {}
+    end
+
     def artifact
-      @artifact
+      cache[:artifact] ||= Artifact.new(ARTIFACT_PATH, entries: [ENTRY])
     end
 
     # The typed model (Amath::Model::PmaDocument) of +input+.
@@ -43,15 +41,16 @@ module Amath
 
       text = Parser.normalize_input(input)
       mode = Engine.resolve(engine)
+      store = artifact
       tree = begin
-        Engine.run(@artifact.fetch, ENTRY, text, mode, fallback: engine == :auto)
+        Engine.run(store.fetch, ENTRY, text, mode, fallback: engine == :auto)
       rescue NestingTooDeep
         raise
       rescue ParseError => e
         raise Refusal.error(text, e.byte_offset, Refusal.category(text))
       end
       check_units(tree, text, mode)
-      bound = @artifact.bindings.apply(ENTRY, tree)
+      bound = store.bindings.apply(ENTRY, tree)
       document = Model::PmaDocument.new(term: bound.fetch(:term))
       resolve_quantities(document.term)
       document
@@ -60,7 +59,7 @@ module Amath
     # The unitsdb quantities a quantity assertion may name: English name
     # => unitsml id (data/quantities.json, written by scripts/quantities.rb).
     def quantities
-      @quantities_lock.synchronize { @quantities ||= load_quantities }
+      cache[:quantities] ||= load_quantities
     end
 
     def load_quantities
@@ -78,7 +77,7 @@ module Amath
     # The asciiunits artifact, checked against the checksum recorded when
     # the pma artifact was compiled.
     def units_artifact
-      @units_lock.synchronize { @units ||= load_units }
+      cache[:units] ||= load_units
     end
 
     def load_units
@@ -167,7 +166,11 @@ module Amath
       ].freeze
 
       CONSTRUCTORS = %w[ustd uexp ucov].freeze
-      ARITY = { "ustd" => [2], "uexp" => [3, 4], "ucov" => [4, 5] }.freeze
+      ARITY = {
+        "ustd" => [2].freeze,
+        "uexp" => [3, 4].freeze,
+        "ucov" => [4, 5].freeze,
+      }.freeze
       CALL_WORDS = /(?<![A-Za-z])(?:unit|ustd|uexp|ucov|diff)/
       WS = "[ \\t\\n\\r\\v\\f]"
 
