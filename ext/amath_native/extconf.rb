@@ -4,21 +4,21 @@
 # engines whose C-extension story cannot build it (TruffleRuby compiles C
 # extensions through Sulong and cannot load magnus-produced cdylibs; JRuby
 # has no C-extension support), when the pure-Ruby backend is requested
-# explicitly, or when no Rust toolchain is installed, emit a no-op Makefile
-# so the ruby-platform gem installs cleanly. Amath::Native already
-# falls back to the pure-Ruby engine at runtime (Engine resolves :auto to
-# :ruby when the extension is absent), so skipping the build here is
-# sufficient.
-if ENV["LATEXMATH_PURE_RUBY"] == "1" || ENV["LATEXMATH_NATIVE"] == "0" ||
-   RUBY_ENGINE != "ruby" || !system("cargo", "--version", out: File::NULL, err: File::NULL)
+# explicitly (AMATH_PURE_RUBY=1 or AMATH_NATIVE=0), or when no Rust
+# toolchain is installed, emit a no-op Makefile so the ruby-platform gem
+# installs cleanly. Amath::Native already falls back to the pure-Ruby
+# engine at runtime (Engine resolves :auto to :ruby when the extension is
+# absent), so skipping the build here is sufficient. A build that starts
+# but fails (e.g. a Ruby the pinned rb-sys cannot bind yet) is skipped the
+# same way unless AMATH_REQUIRE_NATIVE=1 or AMATH_NATIVE=1 — see
+# OptionalBuild.wrap_makefile below.
+require_relative "optional_build"
+
+if Amath::OptionalBuild.skip?
   # No mkmf yet (and not wanted on engines without a C toolchain): the
   # hand-written no-op Makefile is the whole contract.
-  File.write("Makefile", <<~MAKEFILE)
-    all:
-    install:
-    clean:
-  MAKEFILE
-  warn "amath: skipping the Rust extension (the pure-Ruby engine will be used)"
+  Amath::OptionalBuild.write_stub_makefile
+  warn Amath::OptionalBuild::NOTICE
   exit 0
 end
 
@@ -70,3 +70,5 @@ create_rust_makefile("amath/amath_native") do |r|
   # Force install rust toolchain if needed (can also set RB_SYS_FORCE_INSTALL_RUST_TOOLCHAIN=true)
   r.force_install_rust_toolchain = false
 end
+
+Amath::OptionalBuild.wrap_makefile unless Amath::OptionalBuild.required?
