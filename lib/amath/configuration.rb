@@ -24,6 +24,6 @@ module Amath
     CLOSING = ")]}\u211b\u1450".chars.freeze
 
     DEFAULT_ARTIFACT_PATH = File.expand_path("../../artifacts/asciimath.json",
-                                             __dir__)
+                                             __dir__).freeze
   end
 end
