@@ -1,5 +1,15 @@
 # frozen_string_literal: true
 
+# unitsdb (development-only, used by scripts/) depends on the old
+# lutaml-model gem, whose lib dir sorts ahead of amath's lutaml 0.12
+# dependency; move lutaml's lib to the front so `require "lutaml/model"`
+# loads the bundled lutaml.
+if (lutaml_spec = Gem.loaded_specs["lutaml"])
+  lutaml_lib = File.join(lutaml_spec.full_gem_path, "lib")
+  $LOAD_PATH.delete(lutaml_lib)
+  $LOAD_PATH.unshift(lutaml_lib)
+end
+
 require "amath"
 
 SPIKE_ARTIFACT = File.expand_path("fixtures/spike.json", __dir__)

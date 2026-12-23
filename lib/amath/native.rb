@@ -105,10 +105,10 @@ module Amath
       end
 
       def native_load!
-        state = Ractor.current[:amath_native_state]
-        return state if state
+        context = Amath::Context.current
+        return context.native_state if context.native_state
 
-        Ractor.current[:amath_native_state] = load_extension
+        context.native_state = load_extension
       end
 
       # rake-compiler installs the extension under the running Ruby's

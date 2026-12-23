@@ -37,4 +37,23 @@ RSpec.describe "Ractor safety" do
     expect(actual[2]).to eq("Hash")
     expect(actual[3]).to eq(:ruby)
   end
+
+  it "scopes Context.with and restores the previous context" do
+    other = Amath::Context.new
+    scoped = Amath::Context.with(other) { Amath::Context.current }
+
+    expect([scoped, Amath::Context.current]).to eq([other, Amath::Context.default])
+  end
+
+  it "starts a worker Context from the published artifact path" do
+    actual = ractor_value(Ractor.new { Amath::Context.default.artifact_path })
+
+    expect(actual).to eq(Amath::DEFAULT_ARTIFACT_PATH)
+  end
+
+  it "keeps thread-local state to the Context's own scope" do
+    Amath.parse("x", engine: :ruby)
+
+    expect(Thread.current.keys.grep(/amath/)).to all(eq(:amath_default_context))
+  end
 end
