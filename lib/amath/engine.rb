@@ -4,15 +4,13 @@ module Amath
   # Runs a parse on the native or Ruby Parsanol engine: resolves the
   # requested engine, reruns input too deep for native on Ruby under
   # engine: :auto, maps Parsanol failures to Amath errors, and records the
-  # engine that produced the result per thread.
+  # engine that produced the result on the current Context.
   module Engine
-    LAST_ENGINE_KEY = :amath_last_engine
-
     module_function
 
     # See Amath.last_engine.
     def last_engine
-      Thread.current[LAST_ENGINE_KEY]
+      Context.current.last_engine
     end
 
     # The native tier serves only the artifact it embeds (the bundled
@@ -154,7 +152,7 @@ module Amath
     end
 
     def record(mode)
-      Thread.current[LAST_ENGINE_KEY] = mode
+      Context.current.last_engine = mode
     end
 
     private_class_method :run_with_fallback, :run_mode, :parse_error

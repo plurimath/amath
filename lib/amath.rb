@@ -14,6 +14,7 @@ module Amath
   autoload :EngineUnavailable, "amath/errors"
   autoload :NativeRecursionLimit, "amath/errors"
   autoload :Artifact, "amath/artifact"
+  autoload :Context, "amath/context"
   autoload :Native, "amath/native"
   autoload :Configuration, "amath/configuration"
   autoload :Engine, "amath/engine"
@@ -36,15 +37,11 @@ module Amath
 
   module_function
 
-  # Cache storage is per Ractor: class/module instance variables are not
-  # writable from non-main Ractors and their unshareable values are not
-  # readable there either.
+  # Per-Ractor operating state: the artifact cache, the native-extension
+  # state, the artifact-path override and the last engine that ran. Never
+  # shared between Ractors (see Amath::Context).
   def local_cache
-    if Ractor.current == Ractor.main
-      @local_cache ||= {}
-    else
-      Ractor.current[:amath_local_cache] ||= {}
-    end
+    Context.current.cache
   end
 
   # Parse +input+ and return its raw tree, exactly as amath 0.1 did: a
@@ -78,9 +75,9 @@ module Amath
 
   # The engine (:native or :ruby) that produced the result (tree or
   # rejection) of the last Amath.parse or Amath.parse_model call on the
-  # current thread that reached the parser; nil before any parse. Under engine: :auto this is
-  # :ruby when the native engine hit its recursion limit and amath reran
-  # the input on the Ruby engine.
+  # current context that reached the parser; nil before any parse. Under
+  # engine: :auto this is :ruby when the native engine hit its recursion
+  # limit and amath reran the input on the Ruby engine.
   def last_engine
     Engine.last_engine
   end
@@ -90,22 +87,16 @@ module Amath
   end
 
   def artifact_path
-    if Ractor.current == Ractor.main
-      @artifact_path || DEFAULT_ARTIFACT_PATH
-    else
-      Ractor.current[:amath_artifact_path] || @artifact_path || DEFAULT_ARTIFACT_PATH
-    end
+    Context.current.artifact_path
   end
 
   # Point Amath at another artifact (mainly for tests). Clears the cache so
-  # the next parse loads it.
+  # the next parse loads it. The override is published for workers spawned
+  # afterwards.
   def artifact_path=(path)
     value = path.to_s.dup.freeze
-    if Ractor.current == Ractor.main
-      @artifact_path = value
-    else
-      Ractor.current[:amath_artifact_path] = value
-    end
+    Context.current.artifact_path = value
+    Context.publish_snapshot!(value) if Context.main_ractor?
     local_cache.delete(:artifact)
   end
 

@@ -25,7 +25,7 @@ RSpec.describe Amath do
   let(:program) do
     <<~RUBY
       gem "amath", "#{gemspec.version}"
-      gem "plurimath", "0.12.13"
+      gem "plurimath", "#{Gem.loaded_specs['plurimath'].version}"
       require "amath"
       require "json"
       require "plurimath"
