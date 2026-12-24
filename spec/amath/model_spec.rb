@@ -3,7 +3,7 @@
 require "yaml"
 
 # Amath.parse_model returns the typed model (Amath::Model::Document), built by
-# lutaml-model from the declared binding of the bundled artifact.
+# lutaml from the declared binding of the bundled artifact.
 RSpec.describe "Amath.parse_model typed model" do
   before(:all) do
     Amath.artifact_path = Amath::DEFAULT_ARTIFACT_PATH

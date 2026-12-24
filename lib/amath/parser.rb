@@ -8,7 +8,7 @@ module Amath
 
     # The typed model (Amath::Model::Document) of +input+: the artifact's
     # declared binding (`root -> expression (any)`) gives the tree as plain
-    # data, and lutaml-model builds the nested model from the declared
+    # data, and lutaml builds the nested model from the declared
     # attribute types. Empty input is a Document without expression.
     def model(input, decimal:, engine:)
       entry, text, _legacy, bound_data, normalized = run(input, decimal: decimal, engine: engine)

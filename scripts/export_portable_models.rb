@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# Consumes lutaml-model's portable bundle API; does not implement a codec.
+# Consumes lutaml's portable bundle API; does not implement a codec.
 # Pin the candidate/released framework in the calling environment.
 require "json"
 $LOAD_PATH.unshift(File.expand_path("../lib", __dir__))
@@ -8,7 +8,7 @@ require "lutaml/model"
 require "lutaml/model/lml"
 require "amath/model"
 
-abort "portable LML bundle API is unavailable in this lutaml-model" unless Lutaml::Model::Lml.respond_to?(:export_bundle)
+abort "portable LML bundle API is unavailable in this lutaml" unless Lutaml::Model::Lml.respond_to?(:export_bundle)
 abort "usage: ruby scripts/export_portable_models.rb OUTPUT" unless ARGV.length == 1
 
 # Ruby supplies implicit JSON attribute mappings. Declare that same mapping

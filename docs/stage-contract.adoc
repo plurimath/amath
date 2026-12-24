@@ -26,7 +26,7 @@ Each language has one set of definitions, consumed by every target:
 . A compiled parse artifact and declared binding artifacts under
   `artifacts/`. The bindings carry production-to-constructor mappings for
   AST construction, not language semantics or writer behavior.
-. A typed language model declared through lutaml-model, with exported LML
+. A typed language model declared through lutaml, with exported LML
   declarations and checksums. Language transforms construct that model,
   never `Plurimath::Math` classes. A generic wrapper around hashes, arrays
   and slices alone does not satisfy this model contract.
@@ -110,7 +110,7 @@ platform or every native internal operation has been verified.
 
 Engine choice cannot change accepted input, typed field values or declared
 writer outcomes. Parser engines (Ruby/native) and XML engines
-(Ox/Oga/Leptris) are different test axes. Slow-engine measurements do not
+(Oga/Leptris) are different test axes. Slow-engine measurements do not
 justify silently dropping required parity cases.
 
 == Preprocessing and internal raw trees
