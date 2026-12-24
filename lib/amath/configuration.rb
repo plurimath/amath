@@ -20,8 +20,8 @@ module Amath
 
     # Deepest bracket nesting sent to the native engine off the main thread.
     THREAD_NATIVE_DEPTH = 25
-    OPENING = "([{\u2112\u1455".chars.freeze
-    CLOSING = ")]}\u211b\u1450".chars.freeze
+    OPENING = "([{\u2112\u1455".chars.map(&:freeze).freeze
+    CLOSING = ")]}\u211b\u1450".chars.map(&:freeze).freeze
 
     DEFAULT_ARTIFACT_PATH = File.expand_path("../../artifacts/asciimath.json",
                                              __dir__).freeze
