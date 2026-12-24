@@ -39,7 +39,7 @@ gem "amath", github: "plurimath/amath"
 
 Amath needs Ruby 3.2 or later. Its runtime dependencies are
 https://github.com/parsanol/parsanol-ruby[Parsanol] and
-https://github.com/lutaml/lutaml-model[LutaML Model].
+https://github.com/lutaml/lutaml[LutaML Model].
 
 == Usage
 

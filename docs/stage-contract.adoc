@@ -26,7 +26,7 @@ Each language has one set of definitions, consumed by every target:
 . A compiled parse artifact and declared binding artifacts under
   `artifacts/`. The bindings carry production-to-constructor mappings for
   AST construction, not language semantics or writer behavior.
-. A typed language model declared through lutaml-model, with exported LML
+. A typed language model declared through lutaml, with exported LML
   declarations and checksums. Language transforms construct that model,
   never `Plurimath::Math` classes. A generic wrapper around hashes, arrays
   and slices alone does not satisfy this model contract.

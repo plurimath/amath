@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 # unitsdb (development-only, used by scripts/) depends on the old
-# lutaml-model gem, whose lib dir sorts ahead of amath's lutaml 0.12
+# lutaml gem, whose lib dir sorts ahead of amath's lutaml 0.12
 # dependency; move lutaml's lib to the front so `require "lutaml/model"`
 # loads the bundled lutaml.
 if (lutaml_spec = Gem.loaded_specs["lutaml"])
