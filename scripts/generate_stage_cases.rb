@@ -174,7 +174,7 @@ module StageCases
   end
 
   # The same tagged form read from a built model, through its declared
-  # attributes (never lutaml-model serialization).
+  # attributes (never lutaml serialization).
   def model_walk(value)
     case value
     when Lutaml::Model::Serializable
@@ -301,7 +301,7 @@ module StageCases
     sums = checksums
     model = boundary == "typed-model"
     dependencies = { "parsanol" => Parsanol::VERSION }
-    dependencies["lutaml-model"] = Lutaml::Model::VERSION if model
+    dependencies["lutaml"] = Lutaml::Model::VERSION if model
     { "ruby" => { "engine" => RUBY_ENGINE, "version" => RUBY_VERSION },
       "xml_engine" => nil,
       "lockfile" => lockfile,
