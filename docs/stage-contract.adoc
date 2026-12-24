@@ -110,7 +110,7 @@ platform or every native internal operation has been verified.
 
 Engine choice cannot change accepted input, typed field values or declared
 writer outcomes. Parser engines (Ruby/native) and XML engines
-(Ox/Oga/Leptris) are different test axes. Slow-engine measurements do not
+(Nokogiri/Leptris) are different test axes. Slow-engine measurements do not
 justify silently dropping required parity cases.
 
 == Preprocessing and internal raw trees
