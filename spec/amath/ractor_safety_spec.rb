@@ -56,4 +56,14 @@ RSpec.describe "Ractor safety" do
 
     expect(Thread.current.keys.grep(/amath/)).to all(eq(:amath_default_context))
   end
+
+  it "shares the bracket tables as read-only content" do
+    tables = [Amath::OPENING, Amath::CLOSING]
+    expect(tables.map { |table| Ractor.shareable?(table) }).to all(be(true))
+  end
+
+  it "reads the bracket tables in a worker" do
+    actual = ractor_value(Ractor.new { [Amath::OPENING, Amath::CLOSING] })
+    expect(actual).to eq([Amath::OPENING, Amath::CLOSING])
+  end
 end
