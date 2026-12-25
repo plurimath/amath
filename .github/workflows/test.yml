@@ -17,7 +17,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        ruby: [ "3.2", "3.3", "3.4" ]
+        ruby: [ "3.2", "3.3", "3.4", "4.1" ]
     env:
       # The native engine is the magnus extension, compiled below; fail
       # instead of skipping the native-engine examples if it cannot build.
