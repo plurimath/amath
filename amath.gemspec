@@ -39,7 +39,7 @@ Gem::Specification.new do |spec|
   spec.require_paths = ["lib"]
 
   spec.add_dependency "asciiunits", "~> 0.1.10"
-  spec.add_dependency "lutaml", "~> 0.12.0"
+  spec.add_dependency "lutaml", "~> 0.12.48"
   spec.add_dependency "parsanol", "~> 1.7"
   # Required for the Rust extension
   spec.add_dependency "rb_sys", "~> 0.9.39"
