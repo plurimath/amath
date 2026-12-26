@@ -14,10 +14,12 @@ jobs:
     # ubuntu-22.04: the rb-sys bindgen of the Ruby 3.2 headers needs the
     # older libclang (the parsanol-ruby CI matrix's runner).
     runs-on: ubuntu-22.04
+    # ruby-head is the canary leg (#113): informational.
+    continue-on-error: ${{ matrix.ruby == 'ruby-head' }}
     strategy:
       fail-fast: false
       matrix:
-        ruby: [ "3.2", "3.3", "3.4", "4.1" ]
+        ruby: [ "3.2", "3.3", "3.4", "4.1", "ruby-head" ]
     env:
       # The native engine is the magnus extension, compiled below; fail
       # instead of skipping the native-engine examples if it cannot build.
