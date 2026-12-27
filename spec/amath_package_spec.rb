@@ -55,10 +55,12 @@ RSpec.describe Amath do
   def run_installed_gem
     env = { "GEM_HOME" => directory,
             "GEM_PATH" => ([directory] + Gem.path).join(File::PATH_SEPARATOR) }
-    output, status = Bundler.with_unbundled_env do
-      Open3.capture2e(env, Gem.ruby, "-e", program, chdir: directory)
+    # Load-time warnings (a native layer missing on a development Ruby) go to
+    # stderr; the JSON contract is stdout only.
+    output, diagnostics, status = Bundler.with_unbundled_env do
+      Open3.capture3(env, Gem.ruby, "-e", program, chdir: directory)
     end
-    raise output unless status.success?
+    raise [output, diagnostics].join unless status.success?
 
     JSON.parse(output)
   end
