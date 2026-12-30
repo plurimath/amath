@@ -9,6 +9,9 @@
 #! only the decided forms; every open form matches no production and is
 #! refused (Amath::Pma::Refusal names its category).
 {{header}}
+# parg-lint: allow duplicate-captures -- generated legacy transcription:
+# a capture name repeated in one sequence merges right-biased, like the
+# Parslet oracle's .as names (reported as advisory warnings, not errors).
 #
 # Version 1 reads one term: a measured value (a measured literal or one of
 # the constructors ustd, uexp, ucov), optionally with a trailing unit(...),

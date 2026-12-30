@@ -11,9 +11,12 @@
 # 1.3.131 or later (earlier releases accept --bindings but emit nothing).
 # Steps:
 #   1. scripts/generate_grammar.rb --check (the .parg matches its inputs)
-#   2. bundle exec parsanol parg compile --bindings all
+#   2. bundle exec parsanol parg compile --bindings all --vm-program
 #        -> artifacts/<name>.json and one declared binding artifact per
-#           target (parsanol-ruby#432), beside it
+#           target (parsanol-ruby#432), beside it. --vm-program bakes the
+#           compiled Ruby-VM program (parsanol-ruby#783, amath#123): the
+#           :ruby lane loads that program instead of recompiling the grammar
+#           in every process and worker Ractor that parses.
 #   3. bundle exec parsanol parg check    (artifact matches source + compiler)
 #   4. verify every binding artifact: kind, checksum, target, binding
 #      version, entries, and pairing with the parse artifact
@@ -52,7 +55,7 @@ def binding_path(artifact, target)
 end
 
 def compile!(grammar, out)
-  run!("bundle", "exec", "parsanol", "parg", "compile", grammar, "-o", out, "--bindings", "all")
+  run!("bundle", "exec", "parsanol", "parg", "compile", grammar, "-o", out, "--bindings", "all", "--vm-program")
   missing = BINDING_TARGETS.reject { |target| File.file?(binding_path(out, target)) }
   abort "FAILED: no binding artifact emitted for #{missing.join(', ')}" unless missing.empty?
 end

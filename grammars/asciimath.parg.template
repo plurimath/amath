@@ -8,6 +8,9 @@
 #! revision is recorded in the generated header). Every parse.rb rule keeps its
 #! name (space? becomes space_opt), its alternative order and its .as names.
 {{header}}
+# parg-lint: allow duplicate-captures -- generated legacy transcription:
+# a capture name repeated in one sequence merges right-biased, like the
+# Parslet oracle's .as names (reported as advisory warnings, not errors).
 #
 # Parslet -> PARG transcription notes
 #   str("x")            "x"            .as(:n)      (X) as n
