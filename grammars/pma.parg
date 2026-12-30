@@ -10,6 +10,9 @@
 # registry data/vocabulary.json amath-vocabulary/v2 edition 1 sha256:2c77c65d1fe437a5ab5c6d10f4f58d50a600fdf2f775ecc1c6f5f720bef6010f
 # unit(...) content: asciiunits 0.1.19 artifact sha256:b0285e504b050b6854b6f73ba598bb1d820c5914bf5cff9c800ddabb63aeafcb
 # reserved words (terminals): unit ustd uexp ucov diff quantity
+# parg-lint: allow duplicate-captures -- generated legacy transcription:
+# a capture name repeated in one sequence merges right-biased, like the
+# Parslet oracle's .as names (reported as advisory warnings, not errors).
 #
 # Version 1 reads one term: a measured value (a measured literal or one of
 # the constructors ustd, uexp, ucov), optionally with a trailing unit(...),
