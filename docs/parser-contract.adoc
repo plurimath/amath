@@ -26,6 +26,7 @@ reads Plurimath constants.
 ----
 Amath.parse_model(input, decimal: ".", engine: :auto) # => Amath::Model::Document
 Amath.parse_model(input, dialect: :pma)               # => Amath::Model::PmaDocument
+Amath.parse_bound(input, decimal: ".", engine: :auto) # => Hash: the Document's bound attributes (dialect L)
 Amath.parse(input, decimal: ".", engine: :auto)       # => raw tree (amath 0.1 contract)
 Amath.last_engine                                # => :native, :ruby or nil
 Amath.native_available?                          # => true / false
@@ -107,6 +108,21 @@ The model is read through its attributes. Serializing it through a
 LutaML format (`to_hash`, `to_yaml`) is not supported: lutaml 0.8.162
 compiles a serialization transformation for every path through the
 recursive class graph, which does not finish for this model.
+
+=== Bound attribute map (dialect L)
+
+`Amath.parse_bound` returns the attribute hash the typed dialect L
+`Document` is built from: `{ expression: <Hash> | nil, decimal: <marker> }`.
+`Amath::Model::Document.new(**Amath.parse_bound(input))` builds the same
+document as `Amath.parse_model(input)`, without materializing the model
+objects. `expression` holds the bound capture tree: String keys are the
+capture names of the normalized grammar (<<normalization>>), leaves are the
+matched text as Strings (no byte offsets), and repetitions are Arrays. The
+wrapper captures stay in the tree exactly as normalized. A consuming mapper
+(unwrapping the wrappers and re-nesting the chains itself, as
+plurimath's `Asciimath::Mapper` does) reads this map instead of paying for
+one LutaML model object per node. `dialect: :pma` has no bound attribute
+map; call `Amath.parse_model(input, dialect: :pma)`.
 
 === Shared exponents in uncertainty calls
 

@@ -64,6 +64,12 @@ gives a document whose `expression` is nil.
 and takes only `decimal:` and `engine:`. Plurimath 0.11 uses it; new code
 should call `Amath.parse_model`.
 
+`Amath.parse_bound` returns the bound attribute hash `Amath.parse_model`
+builds the dialect L document from (`{ expression: ..., decimal: "." }`):
+the capture tree with String keys and plain values, without the LutaML model
+objects. A consumer that maps the capture tree itself reads it instead of
+materializing a model object per node.
+
 Numbers use a dot as the decimal marker unless you say otherwise. A comma and
 the Arabic decimal separator are also supported:
 
