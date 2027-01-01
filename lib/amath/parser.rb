@@ -18,6 +18,17 @@ module Amath
       Model::Document.new(expression: bound.fetch(:expression), decimal: decimal)
     end
 
+    # The bound attribute hash of +input+ (dialect L): the Document's
+    # attributes before lutaml builds the model, as Amath.parse_bound
+    # returns them. Empty input is expression nil.
+    def bound(input, decimal:, engine:)
+      entry, text, _legacy, bound_data, normalized = run(input, decimal: decimal, engine: engine)
+      return { expression: nil, decimal: decimal } if text.empty?
+
+      bound = bound_data || Amath.bindings.apply(entry, normalized)
+      { expression: bound.fetch(:expression), decimal: decimal }
+    end
+
     # The legacy-shaped raw tree of +input+ (Hash/Array of Parsanol::Slice
     # leaves, or a plain "" for empty input), as amath 0.1 returned it; what
     # Amath.parse returns. See RawTree.

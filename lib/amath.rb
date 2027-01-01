@@ -73,6 +73,21 @@ module Amath
     end
   end
 
+  # Parse +input+ and return the bound attribute hash the typed model of
+  # dialect L is built from:
+  #
+  #   { expression: <Hash with String keys> | nil, decimal: <marker> }
+  #
+  # +Amath::Model::Document.new(**Amath.parse_bound(input))+ describes the
+  # same document as +Amath.parse_model(input)+ without materializing the
+  # model objects. Keys under :expression are the capture names of the
+  # normalized grammar and values are Strings (the matched text), Arrays
+  # and Hashes (docs/parser-contract.adoc). Empty input is expression nil.
+  # The engine that ran is available afterwards from Amath.last_engine.
+  def parse_bound(input, decimal: ".", engine: :auto)
+    Parser.bound(input, decimal: decimal, engine: engine)
+  end
+
   # The engine (:native or :ruby) that produced the result (tree or
   # rejection) of the last Amath.parse or Amath.parse_model call on the
   # current context that reached the parser; nil before any parse. Under
