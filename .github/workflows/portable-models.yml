@@ -18,7 +18,7 @@ jobs:
           persist-credentials: false
       - uses: ruby/setup-ruby@v1
         with:
-          ruby-version: '3.3'
+          ruby-version: '4.1'
           bundler-cache: true
       - name: Export actual stage declarations through the pinned upstream API
         run: bundle exec ruby -I tmp/lutaml-candidate/lib scripts/export_portable_models.rb "$RUNNER_TEMP/asciimath.bundle.json"
