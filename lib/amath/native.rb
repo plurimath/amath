@@ -41,6 +41,17 @@ module Amath
         JSON.parse(parse_strict_json(input, decimal), max_nesting: false)
       end
 
+      # The engine's bound-only reply for +input+ at +decimal+: the envelope
+      # Hash carrying just the declared Rust binding output, decoded like
+      # #envelope. An extension that predates parse_bound_json answers with
+      # the full envelope instead.
+      def bound_envelope(input, decimal)
+        native_load!
+        return envelope(input, decimal) unless respond_to?(:parse_bound_json)
+
+        JSON.parse(parse_bound_json(input, decimal), max_nesting: false)
+      end
+
       # A tree from the engine's JSON: Hashes with symbol keys and
       # Parsanol::Slice leaves, the shape the pure-Ruby engine produces.
       # Iterative: the legacy tree nests as deep as a long chain is long
@@ -137,8 +148,8 @@ module Amath
     end
 
     # The transport functions (abi_version, engine_version,
-    # parse_strict_json, parse_legacy_json, parse_model_json,
-    # parse_pma_json) exist once the
+    # parse_strict_json, parse_bound_json, parse_legacy_json,
+    # parse_model_json, parse_pma_json) exist once the
     # extension loads, so the first reference to this module loads it; a
     # platform without the extension stays on the pure-Ruby engine.
     available?

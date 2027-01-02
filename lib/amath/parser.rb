@@ -11,7 +11,7 @@ module Amath
     # data, and lutaml builds the nested model from the declared
     # attribute types. Empty input is a Document without expression.
     def model(input, decimal:, engine:)
-      entry, text, _legacy, bound_data, normalized = run(input, decimal: decimal, engine: engine)
+      entry, text, _legacy, bound_data, normalized = run_bound(input, decimal: decimal, engine: engine)
       return Model::Document.new(decimal: decimal) if text.empty?
 
       bound = bound_data || Amath.bindings.apply(entry, normalized)
@@ -22,7 +22,7 @@ module Amath
     # attributes before lutaml builds the model, as Amath.parse_bound
     # returns them. Empty input is expression nil.
     def bound(input, decimal:, engine:)
-      entry, text, _legacy, bound_data, normalized = run(input, decimal: decimal, engine: engine)
+      entry, text, _legacy, bound_data, normalized = run_bound(input, decimal: decimal, engine: engine)
       return { expression: nil, decimal: decimal } if text.empty?
 
       bound = bound_data || Amath.bindings.apply(entry, normalized)
@@ -48,11 +48,23 @@ module Amath
     # the binding output bound; the Ruby engine reports the normalized
     # tree, which RawTree and the bindings finish here.
     def run(input, decimal:, engine:)
+      run_for(input, decimal: decimal, engine: engine, bound_only: false)
+    end
+
+    # The same result shape for callers that read only the bound data
+    # (parse_bound, parse_model): the native tier's bound-only reply skips
+    # the raw and canonical trees.
+    def run_bound(input, decimal:, engine:)
+      run_for(input, decimal: decimal, engine: engine, bound_only: true)
+    end
+
+    def run_for(input, decimal:, engine:, bound_only:)
       entry = entry_for(decimal)
       text = normalize_input(input)
       mode = Engine.resolve(engine)
       if mode == :native
-        return native_run(entry, text, decimal, fallback: engine == :auto)
+        return native_run(entry, text, decimal, fallback: engine == :auto,
+                                                 bound_only: bound_only)
       end
 
       tree = Engine.run(Amath.artifact, entry, text, :ruby, fallback: engine == :auto)
@@ -62,10 +74,11 @@ module Amath
     # The native tier's result: the amath-rs engine runs through the
     # magnus extension and reports the whole boundary in one envelope (the
     # tree, its legacy unwrapping and the bound data, with the refusal
-    # policy AsciiMath's no-preprocessing offsets share). Input too deep
-    # for a worker thread, or over the engine's recursion limit, reruns on
-    # the Ruby engine under engine: :auto.
-    def native_run(entry, text, decimal, fallback:)
+    # policy AsciiMath's no-preprocessing offsets share), or only the bound
+    # data when the caller reads nothing else. Input too deep for a worker
+    # thread, or over the engine's recursion limit, reruns on the Ruby
+    # engine under engine: :auto.
+    def native_run(entry, text, decimal, fallback:, bound_only: false)
       if Engine.too_deep_for_native_thread?(text)
         Engine.record(:native)
         unless fallback
@@ -77,14 +90,21 @@ module Amath
         return ruby_result(entry, text)
       end
 
-      envelope = Amath::Native.envelope(text, decimal)
+      envelope = if bound_only
+                   Amath::Native.bound_envelope(text, decimal)
+                 else
+                   Amath::Native.envelope(text, decimal)
+                 end
       if (error = envelope["error"]) && native_refusal(error, text, entry, fallback)
         return ruby_result(entry, text)
       end
 
       Engine.record(:native)
+      bound_data = { expression: envelope.fetch("bound").fetch("expression") }
+      return [entry, text, nil, bound_data, nil] if bound_only
+
       tree = Amath::Native.raw_tree(envelope.fetch("legacy_tree"))
-      [entry, text, tree, { expression: envelope.fetch("bound").fetch("expression") }, nil]
+      [entry, text, tree, bound_data, nil]
     end
 
     # The engine's refusal: reruns on Ruby under +fallback+ when the

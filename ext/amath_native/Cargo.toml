@@ -23,4 +23,4 @@ magnus = { version = "0.9.5" }
 # The engine with its magnus bindings, pinned to the engine revision the
 # gem ships; bumped with the engine's release train so platform gems stay
 # byte-reproducible.
-plurimath-amath = { git = "https://github.com/plurimath/amath-rs", rev = "8a40076484f38c977fe3bf829fd07d215632c363", features = ["ruby"] }
+plurimath-amath = { git = "https://github.com/plurimath/amath-rs", rev = "663779b85afb2fefe712fe61840f1dfa72c962f8", features = ["ruby"] }

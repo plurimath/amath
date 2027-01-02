@@ -418,7 +418,7 @@ dependencies = [
 [[package]]
 name = "plurimath-amath"
 version = "0.1.1"
-source = "git+https://github.com/plurimath/amath-rs?rev=8a40076484f38c977fe3bf829fd07d215632c363#8a40076484f38c977fe3bf829fd07d215632c363"
+source = "git+https://github.com/plurimath/amath-rs?rev=663779b85afb2fefe712fe61840f1dfa72c962f8#663779b85afb2fefe712fe61840f1dfa72c962f8"
 dependencies = [
  "lutaml-rs",
  "magnus",
